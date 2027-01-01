@@ -14,13 +14,15 @@ Use whatever tools your harness gives you to run the app, control a browser and 
 6. **Capture the part that changed**: the panel, dialog or row. Capture the whole window only when the change spans it, or when your tool can't capture less. Save the shots as `before.png` and `after.png` in a folder inside the worktree that ignores itself, so they never get committed:
 
    ```sh
-   mkdir -p .pr-shots/<n> && echo '*' > .pr-shots/.gitignore
+   mkdir -p .pr-shots/<name> && echo '*' > .pr-shots/.gitignore
    ```
 
    Keep them inside the worktree: some browser tools only upload files from there. Look at each shot before you use it.
 7. **Stop the app** by stopping its background task. Closing the browser session may leave the app running.
 
 ## Upload
+
+These steps are for a PR on GitHub. On another host, upload the shots the way it supports, such as its uploads API, and put the links it returns in the body. If it has no way you can use, follow the last paragraph of this file.
 
 GitHub has no API for images in a PR body. The comment box on the PR's page uploads them, so this part happens in **the user's own browser**, where they're signed in to GitHub. A fresh or headless browser isn't signed in.
 

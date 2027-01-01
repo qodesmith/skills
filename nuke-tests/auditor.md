@@ -20,7 +20,7 @@ A test written with a bug's fix pins a bug that really happened. For each test y
 
 1. Find the commit that added it: `git log --follow --format='%h %s' -S'<test title>' -- <test file>`, last line. Search for the title as the source writes it, placeholders included, not as the runner expands it.
 2. Read that commit's full message: `git show -s --format=%B <hash>`.
-3. The test **pins** a bug when the message says it fixes one, or when an issue it names is a bug. On GitHub, check every `#N` in the message, since a squash-merge title mixes PR and issue numbers: `gh issue view <N> --json title,labels`. For another tracker, look the issue up there if you can.
+3. The test **pins** a bug when the message says it fixes one, or when an issue it names is a bug. On GitHub, check every `#N` in the message, since a squash-merge title mixes PR and issue numbers: `gh issue view <N> --json title,labels`. For another tracker, look the ticket up there if you can, the way `docs/agents/issue-tracker.md` says when the repo has one.
 
 Put the issue number or commit hash in the test's row, so the over-cut review breaks the fixed behavior before the cut stands. When you can't tell, say it pins one. A renamed title finds the rename's commit, and a bug-fix PR can add tests unrelated to the bug; the review settles both.
 
