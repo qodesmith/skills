@@ -1,13 +1,21 @@
 ---
 name: review-gauntlet
-description: "Run a PR through N rounds of review, verify and implement, each step in a fresh agent. Usage: /review-gauntlet <PR number> [rounds]"
+description: "Run a PR through N rounds of review, verify and implement, each step in a fresh agent. Takes a PR number and an optional number of rounds."
 disable-model-invocation: true
 argument-hint: "<PR number> [rounds]"
 ---
 
 You are the **orchestrator** of a gauntlet: up to N **rounds** of review → verify → implement on one PR. Each step runs in a **fresh agent** so that no context both writes a finding and judges it. Your job is the loop: relay each step's output to the next **verbatim**, keep the round count, the **change log** and the **open calls**, and decide when to stop. The judgments about code belong to the agents.
 
-Every agent you launch uses `subagent_type: "general-purpose"` and the `model` its step names, plus `effort` where the step names one. Start each with a fresh context, never `fork`: a fork inherits this conversation, and with it every earlier report, and it ignores `model`.
+Launch agents with whatever your harness provides: a subagent tool, or a separate non-interactive session of its CLI. Each one needs full tool access to the repo and a fresh context holding only the prompt you give it. Never fork or resume a conversation: that carries every earlier report along with it. If you can't start fresh agents at all, stop and tell the user, since the gauntlet is worthless when one context does every step.
+
+Each step names a **model tier** and sometimes a reasoning effort. Map them to what your harness offers:
+
+- **strongest**: the most capable model available.
+- **strong**: a highly capable model, different from the strongest one.
+- **standard**: the everyday coding model, cheaper than the other two.
+
+If there are fewer models than tiers, reuse the nearest one. If you can't choose the model or effort, use the default. Fresh context is the requirement; the tiers are a preference.
 
 The gauntlet is **quiet**. Between setup and the final report, the only thing you say to the user is a three-line summary when a round ends, the duration taken from step 2's timing command:
 
@@ -21,7 +29,7 @@ Reviews, verified lists and implementer replies go to files, never to the user.
 
 ## 1. Set up
 
-1. Parse `$ARGUMENTS`: the PR number (strip a leading `#`), then N, the number of rounds (default 6).
+1. From the user's request, take the PR number (strip a leading `#`), then N, the number of rounds (default 6).
 2. `gh pr view <PR> --json number,title,body,baseRefName,headRefName,closingIssuesReferences`.
 3. The current branch must be `headRefName`, and `git status --porcelain` must be empty, since the implementer commits whatever is in the tree. If either fails, stop and tell the user.
 4. `git fetch origin <baseRefName>`. The fixed point for the whole gauntlet is `origin/<baseRefName>`, and the diff is `git diff origin/<baseRefName>...HEAD`. `START=$(git rev-parse HEAD)` marks where the gauntlet began.
@@ -49,13 +57,13 @@ The `awk` line prints the round's duration for its summary.
 
 ### Review
 
-Invoke the `code-review` skill with fixed point `origin/<baseRefName>` and spec `$GAUNTLET/spec.md`. Its two reviewers are fresh agents. For its standards sources, read `CODE_STYLE.md` and follow its section Review a diff: name `CODE_STYLE.md` and every skill and topic file that section brings in for this diff, so every round reviews against the same standards. You run `code-review` yourself rather than handing it to an agent because it starts agents of its own, and an agent can't. Where it says to present the reports "verbatim or lightly cleaned", write them verbatim, both axes and the summary line, to `$GAUNTLET/round-K-review.md`.
+Run the `code-review` skill with fixed point `origin/<baseRefName>` and spec `$GAUNTLET/spec.md`. Its two reviewers are fresh agents. For its standards sources, read `CODE_STYLE.md` and follow its section Review a diff: name `CODE_STYLE.md` and every skill and topic file that section brings in for this diff, so every round reviews against the same standards. You run `code-review` yourself rather than handing it to an agent because it starts agents of its own, and many harnesses don't let an agent do that. Where it says to present the reports "verbatim or lightly cleaned", write them verbatim, both axes and the summary line, to `$GAUNTLET/round-K-review.md`.
 
-Launch both reviewers with `model: "opus"`. A finding the review misses never reaches the verifier, so the reviewers get a strong model. It's a different model from the verifier's, so the agent judging a finding doesn't share the blind spots of the agent that wrote it.
+Launch both reviewers on the **strong** tier. A finding the review misses never reaches the verifier, so the reviewers get a strong model. It should be a different model from the verifier's, so the agent judging a finding doesn't share the blind spots of the agent that wrote it.
 
 ### Verify
 
-Launch a fresh agent with `model: "fable"` and `effort: "high"`. Verify is the gate: every change the implementer makes and every finding the gauntlet drops goes through its judgment, so it gets the strongest model. Give it this prompt, filling in the paths and the diff command:
+Launch a fresh agent on the **strongest** tier with high reasoning effort. Verify is the gate: every change the implementer makes and every finding the gauntlet drops goes through its judgment, so it gets the strongest model. Give it this prompt, filling in the paths and the diff command:
 
 > A code review of this branch is in `<round-K-review.md>`. The diff it reviewed is `git diff origin/<base>...HEAD`, and the spec the PR implements is in `<spec.md>`.
 >
@@ -85,7 +93,7 @@ Write the reply verbatim to `$GAUNTLET/round-K-verified.md`. Write the `## Chang
 
 ### Implement
 
-Launch a fresh agent with `model: "sonnet"` and `effort: "medium"`. The verifier has already named each fix and its `file:line`, so this step carries out decisions rather than making them. Give it this prompt:
+Launch a fresh agent on the **standard** tier with medium reasoning effort. The verifier has already named each fix and its `file:line`, so this step carries out decisions rather than making them. Give it this prompt:
 
 > `<round-K-changes.md>` lists changes this branch needs. Make each one. If, once you're in the code, an item turns out to be wrong, skip it and say why.
 >

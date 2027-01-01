@@ -1,4 +1,4 @@
-# Kept out of SKILL.md because Claude Code replaces $1 and $2 in a skill's text with the arguments it was run with.
+# Kept out of SKILL.md because some harnesses replace $1 and $2 in a skill's text with the arguments it was run with.
 { r[NR]=$1; s[NR]=$2; t+=$2 }
 END {
   w=length("Round " r[NR]); m=length(int(t/60)); if (m<2) m=2
