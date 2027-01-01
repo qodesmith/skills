@@ -9,7 +9,7 @@ Give each test in the batch exactly one:
 - **Keep**: name the bug a user would hit, and a break that turns this test alone red. For a test the rubric says to leave as it is, cite that section instead.
 - **Delete**: name the rule it fails. When it goes because another test covers it, name that test by file and full name.
 - **Merge**: name the test it folds into, by file and full name, and the break the merged test keeps.
-- **Move**: the baseline found it passing in a cheaper environment, and no verdict above removes it.
+- **Move**: the baseline found it passing in a cheaper environment, and no verdict above removes it. Name a break that should turn it red there.
 - **Move later**: a test in an expensive environment that checks logic a plain function could hold. Moving that logic changes the project's code, so it waits for a later PR.
 
 Score each row of a parameterized test as a test of its own.

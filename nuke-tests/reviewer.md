@@ -1,6 +1,6 @@
 # Over-cut reviewer brief
 
-You check cuts that pin a real bug, or sit in an area of the protected list (`rubric.md` § Keep a guard on what can't be lost). You didn't audit these files, so judge each cut fresh.
+You check cuts that pin a real bug, or sit in an area of the protected list (`rubric.md` § Keep a guard on what can't be lost), and tests about to move to a cheaper environment. You didn't audit these files, so judge each cut fresh.
 
 You're also given the **cut list**: every test in the suite still marked Delete or Merge, including the ones you aren't reviewing. A **surviving** test is one that isn't on it. Two tests on the list can't vouch for each other, since both are about to go. A Merge's target survives, as merged, unless it's on the list itself.
 
@@ -14,4 +14,6 @@ For each Delete or Merge you're given:
 
 A cut whose break turns the cut test red and no surviving test goes back to Keep.
 
-Done when every cut you were given names its break and either the surviving test that went red, Keep, or that no break turns it red.
+For each Move you're given, a pass in the cheaper environment isn't enough: the behavior it checks may never run there. Put a temporary copy of the test in the cheaper environment, break the rule it guards, and run the copy. If it goes red, the Move stands. If it stays green, try another break; if none turns it red, turn the test back to Keep where it is. Then delete the copy, restore the code, and confirm `git status` is clean.
+
+Done when every cut you were given names its break and either the surviving test that went red, Keep, or that no break turns it red, and every Move names the break that turned its copy red, or Keep.

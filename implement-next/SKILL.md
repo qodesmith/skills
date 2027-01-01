@@ -7,8 +7,9 @@ argument-hint: "An issue number to take instead of the frontier's first, or noth
 
 ## Requirements
 
-- Skills `implement`, `tdd` and `code-review`: install from [mattpocock/skills](https://github.com/mattpocock/skills).
-- Skill `pr`: install from [qodesmith/skills](https://github.com/qodesmith/skills).
+- Skills `implement` and `tdd`: install from [mattpocock/skills](https://github.com/mattpocock/skills).
+- Skill `code-review` (or `mattpocock-skills:code-review`): install from [mattpocock/skills](https://github.com/mattpocock/skills). Your agent's built-in `code-review` doesn't count.
+- Skill `pr`, whose template has a **Try it** section: install from [qodesmith/skills](https://github.com/qodesmith/skills). `mattpocock-skills:pr` doesn't count.
 - `docs/agents/issue-tracker.md` (with GitHub as the tracker), `docs/agents/triage-labels.md`, and the GitHub label it maps `ready-for-agent` to: install the `triage` skill, then run `setup-matt-pocock-skills`. Use that label wherever this skill says `ready-for-agent`.
 
 A skill counts as installed if it's in your list of available skills, a skill folder (the project's or the user's), or an installed plugin's folder. Look in all three before calling one missing: the list can leave some out, and plugins live outside the skill folders. If anything is missing, change nothing and stop: tell the user what's missing and how to fix it.
@@ -67,7 +68,16 @@ Work one ticket from the **frontier**: the open `ready-for-agent` issues with no
 
    If your harness has a tool that moves the session into an existing worktree, use it on `<root>/<n>-<slug>`. A plain `cd` may not hold: some harnesses reset the shell to its starting folder. Without such a tool, or if it refuses the path, start every later command with `cd <root>/<n>-<slug> &&`, and confirm `git branch --show-current` prints `<n>-<slug>` before each commit. Then install the project's dependencies, the way the repo documents.
 
-   Every later step runs inside the worktree, so the checkout you started in stays untouched. If the local branch or folder already exists, release the claim (`gh api -X DELETE 'repos/{owner}/{repo}/git/refs/heads/<n>-<slug>'` and `gh issue edit <n> --remove-assignee @me`), then stop and say so.
+   Every later step runs inside the worktree, so the checkout you started in stays untouched. If anything in this step fails and you can't fix it, including the dependency install or a local branch or folder that already exists, undo the claim so later runs don't skip the ticket, then stop and say what failed:
+
+   ```sh
+   git worktree remove --force <root>/<n>-<slug>   # only if this run created it
+   git branch -D <n>-<slug>                        # only if this run created it
+   gh api -X DELETE 'repos/{owner}/{repo}/git/refs/heads/<n>-<slug>'
+   gh issue edit <n> --remove-assignee @me
+   ```
+
+   Run these from `<root>`, moving the session back there first if it's in the worktree. Leave a branch or folder that was there before this run alone: it may hold someone's work.
 
 4. **Read.** Read issue #<n>, its body and its maintainers' comments, with this command:
 
@@ -86,7 +96,7 @@ Work one ticket from the **frontier**: the open `ready-for-agent` issues with no
 
 6. **Before.** Decide what the PR's **Try it** section will hold, by the `pr` skill's rules: steps alone, steps with an after shot, or steps with a before and an after. A project or ticket with nothing to see gets no shots. A before shot is due only when the ticket changes something already on screen. Capture it now, while the worktree is still at `origin/main`, by following `screenshots.md` beside this skill. This step is done when the decision is made and any before shot is saved.
 
-7. **Implement.** Read the `implement` skill's `SKILL.md` and follow it with the spec from step 4, for its `code-review` too, rather than fetching the issue again. Hand legwork to subagents as **Subagents** below describes. Build only what the ticket's acceptance criteria name. Anything the PR adds that nothing in the same PR reads or calls is anticipating a later ticket; it belongs to the ticket that needs it, even when the PRD mentions it. A ticket asks for two things: criteria to meet and (potentially) questions to answer. Those answers, and answers to questions that come up while building, go in one comment on the issue so they outlive the session. If the build shows a `needs-provider` rule matches after all (a probe needs a live answer from an AI provider, or the code you change depends on one), go back to step 5 before going on.
+7. **Implement.** Read the `implement` skill's `SKILL.md` and follow it with the spec from step 4, for its `code-review` too, rather than fetching the issue again. When it calls `code-review`, use the one from Requirements. Hand legwork to subagents as **Subagents** below describes. Build only what the ticket's acceptance criteria name. Anything the PR adds that nothing in the same PR reads or calls is anticipating a later ticket; it belongs to the ticket that needs it, even when the PRD mentions it. A ticket asks for two things: criteria to meet and (potentially) questions to answer. Those answers, and answers to questions that come up while building, go in one comment on the issue so they outlive the session. If the build shows a `needs-provider` rule matches after all (a probe needs a live answer from an AI provider, or the code you change depends on one), go back to step 5 before going on.
 
 8. **Try it.** Write the PR's Try it steps. When step 6 called for screenshots, follow those steps in the running app as `screenshots.md` describes and capture the after shot. A step you can't follow as written gets rewritten until you can. This step is done when every shot step 6 called for is saved and the steps reach each one.
 

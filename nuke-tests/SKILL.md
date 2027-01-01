@@ -28,7 +28,7 @@ The scope is the paths the user names, or the whole suite.
 - Find out how the repo runs its tests: the command for the suite, for one file, and for listing tests, and its full check (typecheck, lint, tests).
 - List every test, and every test file on disk. Explain each file the runner doesn't pick up.
 - Run the suite once with a machine-readable reporter if the runner has one. Record each file's time, and the test count of each **group**: a runner project, package or environment.
-- If the repo runs tests in more than one environment, such as a browser and plain node, run each test file from an expensive one in the cheapest one that could hold it. Use a temporary copy beside the file, record which tests pass, and delete the copy. A test that passes there doesn't need the expensive environment.
+- If the repo runs tests in more than one environment, such as a browser and plain node, run each test file from an expensive one in the cheapest one that could hold it. Use a temporary copy beside the file, record which tests pass, and delete the copy. A test that passes there may not need the expensive environment; step 3 proves it can still fail there before it moves.
 - Write the **protected list**: where this repo does each thing in `rubric.md` § Keep a guard on what can't be lost, with its files and any doc that covers it.
 
 Done when every test file in scope has its time and group, each expensive one has its result in the cheaper environment, each file the runner skips has its reason, and the protected list is written.
@@ -43,9 +43,9 @@ Done when every test in scope has one verdict and its reason, and every cut that
 
 ## 3. Over-cut review
 
-Every Delete and Merge whose row names a bug it pins or an area on the protected list goes to a reviewer subagent briefed with [reviewer.md](reviewer.md), along with the commands from step 1 and the **cut list**: every test in the suite still marked Delete or Merge, reviewed or not. A break edits the code, so the reviewers run one at a time. When one turns a cut back to Keep, take that test off the list before briefing the next. When one names a different surviving test as the cover, update the row.
+Every Move, and every Delete and Merge whose row names a bug it pins or an area on the protected list, goes to a reviewer subagent briefed with [reviewer.md](reviewer.md), along with the commands from step 1 and the **cut list**: every test in the suite still marked Delete or Merge, reviewed or not. A break edits the code, so the reviewers run one at a time. When one turns a cut back to Keep, take that test off the list before briefing the next. When one names a different surviving test as the cover, update the row.
 
-Done when each of those cuts names its break and the surviving test that went red, is shown to guard nothing, or is turned back to Keep.
+Done when each of those cuts names its break and the surviving test that went red, is shown to guard nothing, or is turned back to Keep, and each Move names the break that turned it red in the cheaper environment or is turned back to Keep.
 
 ## 4. Cut
 
