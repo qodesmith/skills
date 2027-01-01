@@ -1,0 +1,5 @@
+interface:
+  display_name: "Review gauntlet"
+  short_description: "Run a PR through rounds of review, verify and implement"
+policy:
+  allow_implicit_invocation: false
