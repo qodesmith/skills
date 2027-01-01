@@ -41,7 +41,7 @@ Done when every test in scope has one verdict and its reason.
 
 ## 3. Over-cut review
 
-Every Delete and Merge whose row names a bug it pins or an area on the protected list goes to a reviewer subagent briefed with [reviewer.md](reviewer.md), along with the commands from step 1. A break edits the code, so the reviewers run one at a time.
+Every Delete and Merge whose row names a bug it pins or an area on the protected list goes to a reviewer subagent briefed with [reviewer.md](reviewer.md), along with the commands from step 1 and the **cut list**: every test in the suite still marked Delete or Merge, reviewed or not. A break edits the code, so the reviewers run one at a time. When one turns a cut back to Keep, take that test off the list before briefing the next.
 
 Done when each of those cuts names its break and the surviving test that went red, is shown to guard nothing, or is turned back to Keep.
 

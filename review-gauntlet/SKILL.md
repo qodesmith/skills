@@ -38,11 +38,13 @@ Reviews, verified lists and implementer replies go to files, never to the user.
 
 ## 1. Set up
 
+Shell variables may not last from one command to the next. `$GAUNTLET` and `$START` below stand for values: note each one when its command prints it, and write the literal path or SHA in every later command and prompt.
+
 1. From the user's request, take the PR number (strip a leading `#`), then N, the number of rounds (default 6).
-2. `gh pr view <PR> --json number,title,body,baseRefName,headRefName,closingIssuesReferences`.
-3. The current branch must be `headRefName`, and `git status --porcelain` must be empty, since the implementer commits whatever is in the tree. If either fails, stop and tell the user.
-4. `git fetch origin <baseRefName>`. The fixed point for the whole gauntlet is `origin/<baseRefName>`, and the diff is `git diff origin/<baseRefName>...HEAD`. `START=$(git rev-parse HEAD)` marks where the gauntlet began.
-5. `GAUNTLET=$(mktemp -d)`. Every report goes in this directory, outside the repo, so nothing in it gets committed.
+2. `gh pr view <PR> --json number,title,body,baseRefName,headRefName,headRefOid,closingIssuesReferences`.
+3. The current branch must be `headRefName`. `git rev-parse HEAD` must equal `headRefOid`, so the gauntlet reviews the code that's in the PR. `git status --porcelain` must be empty, since the implementer commits whatever is in the tree. If any of these fails, stop and tell the user which, and whether to pull or push when the commits differ.
+4. `git fetch origin <baseRefName>`. The fixed point for the whole gauntlet is `origin/<baseRefName>`, and the diff is `git diff origin/<baseRefName>...HEAD`. `$START` is the SHA `git rev-parse HEAD` prints now, and marks where the gauntlet began.
+5. Run `mktemp -d`. The path it prints is `$GAUNTLET`. Every report goes in this directory, outside the repo, so nothing in it gets committed.
 6. Write `$GAUNTLET/spec.md`: the PR title and body, then each closing issue, body and every comment, from this command:
 
    ```sh
