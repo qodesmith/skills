@@ -1,0 +1,5 @@
+interface:
+  display_name: "Nuke tests"
+  short_description: "Audit a test suite, cut tests that don't earn their place"
+policy:
+  allow_implicit_invocation: false
