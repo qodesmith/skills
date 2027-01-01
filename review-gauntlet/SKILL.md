@@ -53,7 +53,8 @@ Shell variables may not last from one command to the next. `$GAUNTLET` and `$STA
    ```
 
    Use this JSON form because the text form splits the issue when its output is piped: `gh issue view <n> --comments` prints the comments alone. The command leaves out comments from anyone who isn't an owner, member or collaborator (or you): on a public repo anyone can comment, so those aren't part of the spec. If there's no spec beyond an empty PR body, ask the user for one now. This is the only question the gauntlet asks, so the rounds can run unattended.
-7. Create `$GAUNTLET/change-log.md`, `$GAUNTLET/open-calls.md` and `$GAUNTLET/timings.txt`, all empty.
+7. Create `$GAUNTLET/change-log.md`, `$GAUNTLET/open-calls.md`, `$GAUNTLET/unfixed.md` and `$GAUNTLET/timings.txt`, all empty.
+8. Run the repo's full check once and save its output to `$GAUNTLET/baseline.txt`. The full check is the command the repo documents for it, or its typecheck, lint and tests when there's no single command; run every part even when one fails. Red checks never stop the gauntlet: it tries to fix them, and this output shows which failures were there before it started. If the check changed any files, restore them so the tree is clean again.
 
 ## 2. Run each round
 
@@ -100,21 +101,27 @@ Launch a fresh agent on the **strongest** tier with high reasoning effort. Verif
 >
 > `## Dropped`: the findings that are noise: wrong once checked against the code, already handled in the current code, a preference no documented standard backs, or a PR body that lags the code. The PR body is rewritten from the final diff after the gauntlet, so a gap where the code is right and only the body is out of date drops here. One line each, the finding and why it drops, citing the `file:line` that shows it. If there are none, the section's whole body is exactly `NONE`.
 
-Write the reply verbatim to `$GAUNTLET/round-K-verified.md`. Write the `## Changes` section alone to `$GAUNTLET/round-K-changes.md`, and the `## Open calls` section alone over `$GAUNTLET/open-calls.md`, replacing what was there. When its body is `NONE`, leave `open-calls.md` empty instead. `## Dropped` stays in `round-K-verified.md` only: no later agent reads it, so a finding dropped this round is judged fresh if a later review raises it again. If `## Changes` is `NONE`, the gauntlet is done: record the round's time, then go to step 3.
+Write the reply verbatim to `$GAUNTLET/round-K-verified.md`. Write the `## Changes` section alone to `$GAUNTLET/round-K-changes.md`, and the `## Open calls` section alone over `$GAUNTLET/open-calls.md`, replacing what was there. When its body is `NONE`, leave `open-calls.md` empty instead. `## Dropped` stays in `round-K-verified.md` only: no later agent reads it, so a finding dropped this round is judged fresh if a later review raises it again. If `## Changes` is `NONE`, the gauntlet is done: record the round's time, then go to step 3. The one exception is round 1 when `baseline.txt` shows failures: run Implement anyway, so they get a fix attempt.
 
 ### Implement
 
 Launch a fresh agent on the **standard** tier with medium reasoning effort. The verifier has already named each fix and its `file:line`, so this step carries out decisions rather than making them. Give it this prompt:
 
-> `<round-K-changes.md>` lists changes this branch needs. Make each one. If, once you're in the code, an item turns out to be wrong, skip it and say why.
+> `<round-K-changes.md>` lists changes this branch needs (`NONE` means there are only failing checks to fix). Make each one. If, once you're in the code, an item turns out to be wrong, skip it and say why.
 >
-> Then run the repo's full check, fix whatever it reports, and run it again. The full check is the command the repo documents for it, or its typecheck, lint and tests when there's no single command. Repeat until it's green, up to 5 runs. If it still fails after the fifth, or the failure was there before your changes and isn't yours to fix, stop: commit nothing, leave the tree as it is, and reply `BLOCKED` with the failing command and its output. Once it's green, commit all of it as one commit whose subject starts `Review:` and names what changed, in the style of `git log --format=%s -10`. Commit only: the branch stays local, never pushed. If every item was skipped, make no commit.
+> Then run the repo's full check, fix whatever it reports, and run it again. The full check is the command the repo documents for it, or its typecheck, lint and tests when there's no single command. Fix every failure, including ones that were there before you started. Never skip, delete or weaken a check to make it pass. Repeat until it's green, up to 5 runs.
 >
-> Reply with each item's number, `done` or `skipped` plus the reason, and the commit SHA.
+> If failures remain after that, compare them with `<baseline.txt>`, the check's output from before the gauntlet started. If any remaining failure isn't in it, this branch's new changes caused it: commit nothing, leave the tree as it is, and reply `BLOCKED` with the failing command and its output. If all of them are in it, carry on and list them in your reply.
+>
+> Commit all of it as one commit whose subject starts `Review:` and names what changed, in the style of `git log --format=%s -10`. Commit only: the branch stays local, never pushed. If you changed nothing, make no commit.
+>
+> Reply with each item's number, `done` or `skipped` plus the reason, and the commit SHA. Then, under `## Unfixed`, each check that still fails: its name, the error, and why you couldn't fix it, in plain English. If there are none, the section's whole body is exactly `NONE`.
 
-Check the result yourself before going on. `git status --porcelain` must be empty, and `git rev-parse HEAD` must have moved since the step began, unless every item was skipped. If either fails, or the agent died or replied `BLOCKED`, the gauntlet stops here: later rounds would review a half-finished state. Leave the tree as it is, record the round's time, and go to step 3.
+Check the result yourself before going on. `git status --porcelain` must be empty, and `git rev-parse HEAD` must have moved since the step began, unless the agent says it changed nothing. Failures listed under `## Unfixed` don't stop the gauntlet. If either fails, or the agent died or replied `BLOCKED`, the gauntlet stops here: later rounds would review a half-finished state. Leave the tree as it is, record the round's time, and go to step 3.
 
-Add each item to `$GAUNTLET/change-log.md` as one line, `Round K #n done|skipped: <file>: <change in a few words> because <reason> (<sha>)`. A skipped item is a disagreement between two agents, so also append it to `$GAUNTLET/open-calls.md` for the next verifier to settle, in the open-calls shape, plain English:
+Write the entries under `## Unfixed` over `$GAUNTLET/unfixed.md`, replacing what was there, or leave it empty when the section is `NONE`.
+
+Add each item, and each failing check the agent fixed, to `$GAUNTLET/change-log.md` as one line, `Round K #n done|skipped: <file>: <change in a few words> because <reason> (<sha>)`. A skipped item is a disagreement between two agents, so also append it to `$GAUNTLET/open-calls.md` for the next verifier to settle, in the open-calls shape, plain English:
 
 ```
 <n>. <file:line> (since round K, implementer skipped)
@@ -126,7 +133,7 @@ Record the round's time, say the round's summary to the user and start the next 
 
 ## 3. Report
 
-The report is read from `change-log.md` and `open-calls.md`: one-line bullets, except **Needs a human**, which copies each `open-calls.md` entry verbatim, renumbered from 1. Aggregate across rounds; the per-round story is in the files. If the gauntlet stopped in round K because `## Changes` was `NONE`, the verifier has already settled the items skipped in round K-1: only those still in `open-calls.md` belong under **Needs a human**.
+The report is read from `change-log.md`, `open-calls.md` and `unfixed.md`: one-line bullets, except **Needs a human**, which copies each `open-calls.md` entry verbatim, then adds each `unfixed.md` entry, renumbered from 1. Aggregate across rounds; the per-round story is in the files. If the gauntlet stopped in round K because `## Changes` was `NONE`, the verifier has already settled the items skipped in round K-1: only those still in `open-calls.md` belong under **Needs a human**.
 
 ```
 Stopped: <no changes left after round K of N | N rounds done | implement failed in round K of N: why, and what's uncommitted in the tree>.
@@ -141,6 +148,7 @@ Needs a human:
 1. <file:line> (since round J)
    Problem: <what's wrong or undecided>
    Recommend: <answer> because <why>. Other answer: <the other answer>.
+2. <check> still fails: <the error>. Not fixed because <why>.
 (or: none)
 
 PR body: rewrite it to cover these commits once they're pushed.   (omit when there are no commits)
