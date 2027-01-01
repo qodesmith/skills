@@ -8,3 +8,5 @@ AI skills from your neighborhood Qodesmith
 
 - `implement-next` uses `implement`, `tdd` and `code-review`, plus `pr` from this repo. It also needs the triage labels, which the setup only creates when the `triage` skill is installed.
 - `review-gauntlet` uses `code-review`.
+
+`nuke-tests` needs only the `tdd` skill from Matt Pocock's skills, with no setup.
