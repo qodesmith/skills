@@ -11,7 +11,7 @@ argument-hint: "Paths to audit, or nothing for the whole suite"
 - A clean `git status`: commit your work first. Reviewers break and restore code, which would lose uncommitted edits.
 - A green test suite: fix or skip the failing tests first. A break proves nothing in a suite that's already red.
 
-Check skill folders, not your list of available skills, which can leave some out. If anything is missing, change nothing and stop: tell the user what's missing and how to fix it.
+A skill counts as installed if it's in your list of available skills, a skill folder (the project's or the user's), or an installed plugin's folder. Look in all three before calling one missing: the list can leave some out, and plugins live outside the skill folders. If anything is missing, change nothing and stop: tell the user what's missing and how to fix it.
 
 # Nuke tests
 
@@ -37,11 +37,13 @@ Done when every test file in scope has its time and group, each expensive one ha
 
 Batch the files in scope by module. Brief a subagent with [auditor.md](auditor.md) for each batch, twice, with the two passes blind to each other. Where they disagree on a test, a third pass decides it. Give each pass its files, their baseline rows, the protected list, and the paths of `rubric.md`, the `tdd` skill and the repo's testing docs.
 
-Done when every test in scope has one verdict and its reason.
+Then check the cuts against each other, across all batches. Every Merge target, and every test a Delete names as its cover, must survive: it can't be marked Delete or Merge itself. Where it is, follow the chain to a surviving test that covers the same break and name that one instead. If there is none, as when two tests name each other, turn the cheapest test in the chain back to Keep and point the others at it.
+
+Done when every test in scope has one verdict and its reason, and every cut that names a cover or a target names a surviving test.
 
 ## 3. Over-cut review
 
-Every Delete and Merge whose row names a bug it pins or an area on the protected list goes to a reviewer subagent briefed with [reviewer.md](reviewer.md), along with the commands from step 1 and the **cut list**: every test in the suite still marked Delete or Merge, reviewed or not. A break edits the code, so the reviewers run one at a time. When one turns a cut back to Keep, take that test off the list before briefing the next.
+Every Delete and Merge whose row names a bug it pins or an area on the protected list goes to a reviewer subagent briefed with [reviewer.md](reviewer.md), along with the commands from step 1 and the **cut list**: every test in the suite still marked Delete or Merge, reviewed or not. A break edits the code, so the reviewers run one at a time. When one turns a cut back to Keep, take that test off the list before briefing the next. When one names a different surviving test as the cover, update the row.
 
 Done when each of those cuts names its break and the surviving test that went red, is shown to guard nothing, or is turned back to Keep.
 

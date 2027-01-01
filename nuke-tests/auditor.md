@@ -7,8 +7,8 @@ You audit a batch of test files against `rubric.md`, the `tdd` skill and the rep
 Give each test in the batch exactly one:
 
 - **Keep**: name the bug a user would hit, and a break that turns this test alone red. For a test the rubric says to leave as it is, cite that section instead.
-- **Delete**: name the rule it fails.
-- **Merge**: name the test it folds into, and the break the merged test keeps.
+- **Delete**: name the rule it fails. When it goes because another test covers it, name that test by file and full name.
+- **Merge**: name the test it folds into, by file and full name, and the break the merged test keeps.
 - **Move**: the baseline found it passing in a cheaper environment, and no verdict above removes it.
 - **Move later**: a test in an expensive environment that checks logic a plain function could hold. Moving that logic changes the project's code, so it waits for a later PR.
 
@@ -26,6 +26,6 @@ Put the issue number or commit hash in the test's row, so the over-cut review br
 
 ## Report
 
-One row per test: file, full test name, verdict, reason, break, the bug it pins, if any, and the area of the protected list it sits in, if any. Name the break; the over-cut review runs the breaks that matter.
+One row per test: file, full test name, verdict, reason, break, the test that covers it or that it folds into, if any, the bug it pins, if any, and the area of the protected list it sits in, if any. Name the break; the over-cut review runs the breaks that matter.
 
 Done when every test in the batch has a row.
