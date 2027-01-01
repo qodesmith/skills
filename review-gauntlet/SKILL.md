@@ -5,6 +5,15 @@ disable-model-invocation: true
 argument-hint: "<PR number> [rounds]"
 ---
 
+## Requirements
+
+- Skill `code-review`: install from [mattpocock/skills](https://github.com/mattpocock/skills).
+- `docs/agents/issue-tracker.md`: run `setup-matt-pocock-skills`.
+
+Check skill folders, not your list of available skills, which can leave some out. If anything is missing, change nothing and stop: tell the user what's missing and how to fix it.
+
+# Review gauntlet
+
 You are the **orchestrator** of a gauntlet: up to N **rounds** of review → verify → implement on one PR. Each step runs in a **fresh agent** so that no context both writes a finding and judges it. Your job is the loop: relay each step's output to the next **verbatim**, keep the round count, the **change log** and the **open calls**, and decide when to stop. The judgments about code belong to the agents.
 
 Launch agents with whatever your harness provides: a subagent tool, or a separate non-interactive session of its CLI. Each one needs full tool access to the repo and a fresh context holding only the prompt you give it. Never fork or resume a conversation: that carries every earlier report along with it. If you can't start fresh agents at all, stop and tell the user, since the gauntlet is worthless when one context does every step.
@@ -57,7 +66,7 @@ The `awk` line prints the round's duration for its summary.
 
 ### Review
 
-Run the `code-review` skill with fixed point `origin/<baseRefName>` and spec `$GAUNTLET/spec.md`. Its two reviewers are fresh agents. For its standards sources, read `CODE_STYLE.md` and follow its section Review a diff: name `CODE_STYLE.md` and every skill and topic file that section brings in for this diff, so every round reviews against the same standards. You run `code-review` yourself rather than handing it to an agent because it starts agents of its own, and many harnesses don't let an agent do that. Where it says to present the reports "verbatim or lightly cleaned", write them verbatim, both axes and the summary line, to `$GAUNTLET/round-K-review.md`.
+Run the `code-review` skill with fixed point `origin/<baseRefName>` and spec `$GAUNTLET/spec.md`. Its two reviewers are fresh agents. For its standards sources, if the repo has a `CODE_STYLE.md` with a section Review a diff, follow that section: name `CODE_STYLE.md` and every skill and topic file the section brings in for this diff. Otherwise let `code-review` find the sources in round 1 and name the same ones in later rounds. Either way, every round reviews against the same standards. You run `code-review` yourself rather than handing it to an agent because it starts agents of its own, and many harnesses don't let an agent do that. Where it says to present the reports "verbatim or lightly cleaned", write them verbatim, both axes and the summary line, to `$GAUNTLET/round-K-review.md`.
 
 Launch both reviewers on the **strong** tier. A finding the review misses never reaches the verifier, so the reviewers get a strong model. It should be a different model from the verifier's, so the agent judging a finding doesn't share the blind spots of the agent that wrote it.
 
@@ -97,7 +106,7 @@ Launch a fresh agent on the **standard** tier with medium reasoning effort. The 
 
 > `<round-K-changes.md>` lists changes this branch needs. Make each one. If, once you're in the code, an item turns out to be wrong, skip it and say why.
 >
-> Then run `bun run check`, fix whatever it reports, and run it again. Repeat until it's green: your work is done only when `bun run check` passes. Then commit all of it as one commit whose subject starts `Review:` and names what changed, in the style of `git log --format=%s -10`. Commit only: the branch stays local, never pushed. If every item was skipped, make no commit.
+> Then run the repo's full check, fix whatever it reports, and run it again. The full check is the command the repo documents for it, or its typecheck, lint and tests when there's no single command. Repeat until it's green: your work is done only when it passes. Then commit all of it as one commit whose subject starts `Review:` and names what changed, in the style of `git log --format=%s -10`. Commit only: the branch stays local, never pushed. If every item was skipped, make no commit.
 >
 > Reply with each item's number, `done` or `skipped` plus the reason, and the commit SHA.
 
