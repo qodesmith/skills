@@ -52,12 +52,7 @@ The PR goes wherever `origin` is hosted, which can differ from the tracker. The 
 
    If there's none, the frontier is empty: report which open tickets are blocked and which are claimed, and stop.
 
-2. **Claim.** Work out `<name>`, which names the ticket's branch and worktree. Every session must get the same name for the same ticket, so follow the rule exactly: the ID, then the first four words of the title, all in lowercase, with every run of characters other than `a-z` and `0-9` turned into one `-`, and none at either end. `ENG-123` "Add dark mode to settings" gives `eng-123-add-dark-mode-to`. For local markdown, the ID part is the feature folder's name and the ticket's number, such as `checkout-03`, since numbers restart in each feature. Leave the number out of the title. On GitHub, use this command's output as is:
-
-   ```sh
-   gh api 'repos/{owner}/{repo}/issues/<id>' \
-     --jq '[(.number|tostring)] + ([.title | ascii_downcase | scan("[a-z0-9]+")] | .[:4]) | join("-")'
-   ```
+2. **Claim.** Work out `<name>`, which names the ticket's branch and worktree. Every session must get the same name for the same ticket, so build it from the ID alone, never the title, which can change: `ticket-`, then the ID in lowercase, with every run of characters other than `a-z` and `0-9` turned into one `-`, and none at the end. `42` gives `ticket-42`, and `ENG-123` gives `ticket-eng-123`. For local markdown, the ID part is the feature folder's name and the ticket's number, such as `ticket-checkout-03`, since numbers restart in each feature.
 
    Take the lock by creating that branch on `origin`:
 

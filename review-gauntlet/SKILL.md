@@ -51,14 +51,14 @@ Shell variables may not last from one command to the next. `$GAUNTLET` and `$STA
 
    Find the tickets in `closingIssuesReferences`, and in what the PR's title, body, branch name and commit messages say it closes or implements: an ID such as `ENG-123`, a link, or a local ticket file's path. A ticket only mentioned in passing isn't part of the spec. Local ticket files may not be committed, so if one isn't in this checkout, look in the repo's main checkout too.
 
-   Read each ticket the way `docs/agents/issue-tracker.md` says. For a GitHub issue, use this command:
+   Read each ticket the way `docs/agents/issue-tracker.md` says. For a GitHub issue, use this command with the issue's full URL, since a PR can close an issue in another repo and a bare number always reads this one. `closingIssuesReferences` gives each issue's `url`:
 
    ```sh
-   gh issue view <n> --json number,title,state,labels,body,comments \
+   gh issue view <issue URL> --json number,title,state,labels,body,comments \
      --jq '"# #\(.number) \(.title)\nstate: \(.state)\nlabels: \([.labels[].name] | join(", "))\n\n\(.body)", (.comments[] | select(.viewerDidAuthor or (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))) | "\n--- comment by \(.author.login) at \(.createdAt) ---\n\(.body)")'
    ```
 
-   Use this JSON form because the text form splits the issue when its output is piped: `gh issue view <n> --comments` prints the comments alone. The command leaves out comments from anyone who isn't an owner, member or collaborator (or you): on a public repo anyone can comment, so those aren't part of the spec. On another tracker, apply the same rule yourself: when people outside the team can comment, keep only comments from project members, and leave out any whose author you can't confirm. In a private tracker or local files, every comment counts.
+   Use this JSON form because the text form splits the issue when its output is piped: `gh issue view <issue URL> --comments` prints the comments alone. The command leaves out comments from anyone who isn't an owner, member or collaborator (or you): on a public repo anyone can comment, so those aren't part of the spec. On another tracker, apply the same rule yourself: when people outside the team can comment, keep only comments from project members, and leave out any whose author you can't confirm. In a private tracker or local files, every comment counts.
 
    If you can't read a ticket the PR implements, or there's no spec beyond an empty PR body, ask the user for it now. This is the only question the gauntlet asks, so the rounds can run unattended.
 7. Create `$GAUNTLET/change-log.md`, `$GAUNTLET/open-calls.md`, `$GAUNTLET/unfixed.md` and `$GAUNTLET/timings.txt`, all empty.
@@ -133,7 +133,7 @@ Launch a fresh agent on the **standard** tier with medium reasoning effort. The 
 >
 > Reply with each item's number, `done` or `skipped` plus the reason, and the commit SHA. Then, under `## Unfixed`, each check that still fails: its name, the error, and why you couldn't fix it, in plain English. If there are none, the section's whole body is exactly `NONE`.
 
-Check the result yourself before going on. `git status --porcelain` must be empty, and `git rev-parse HEAD` must have moved since the step began, unless the agent says it changed nothing. Failures listed under `## Unfixed` don't stop the gauntlet. If either fails, or the agent died or replied `BLOCKED`, the gauntlet stops here: later rounds would review a half-finished state. Leave the tree as it is, record the round's time, and go to step 3.
+Check the result yourself before going on. `git status --porcelain` must be empty, and `git rev-parse HEAD` must have moved since the step began, unless the agent says it changed nothing. Failures listed under `## Unfixed` don't stop the gauntlet. If the tree isn't clean or HEAD didn't move as expected, or the agent died or replied `BLOCKED`, the gauntlet stops here: later rounds would review a half-finished state. Leave the tree as it is, record the round's time, and go to step 3.
 
 Write the entries under `## Unfixed` over `$GAUNTLET/unfixed.md`, replacing what was there, or leave it empty when the section is `NONE`.
 
